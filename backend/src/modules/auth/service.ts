@@ -19,25 +19,38 @@ function tooManyAttempts(lockedUntil: Date, now: Date): AppError {
   });
 }
 
-async function assertNotLocked(username: string, now: Date) {
-  const attempt = await prisma.loginAttempt.findUnique({ where: { username } });
-  if (!attempt?.lockedUntil) return;
-  if (attempt.lockedUntil > now) throw tooManyAttempts(attempt.lockedUntil, now);
-  await prisma.loginAttempt.deleteMany({ where: { username, lockedUntil: attempt.lockedUntil } });
-}
-
-async function recordFailure(username: string, now: Date): Promise<AppError> {
-  const attempt = await prisma.loginAttempt.upsert({
-    where: { username },
-    create: { username, failedCount: 1 },
-    update: { failedCount: { increment: 1 } },
-  });
-  if (attempt.failedCount < env.loginMaxFailedAttempts) {
-    return new AppError("INVALID_CREDENTIALS", "Wrong username or password");
-  }
+async function lock(username: string, now: Date): Promise<AppError> {
   const lockedUntil = new Date(now.getTime() + env.loginLockoutSeconds * 1000);
   await prisma.loginAttempt.updateMany({ where: { username, lockedUntil: null }, data: { lockedUntil } });
-  return tooManyAttempts(lockedUntil, now);
+  const attempt = await prisma.loginAttempt.findUnique({ where: { username } });
+  return tooManyAttempts(attempt?.lockedUntil ?? lockedUntil, now);
+}
+
+async function reserveAttempt(username: string, now: Date): Promise<number> {
+  const [reservation] = await prisma.$queryRaw<{ failed_count: number; locked_until: Date | null }[]>`
+    INSERT INTO "login_attempts" ("username", "failed_count", "updated_at")
+    VALUES (${username}, 1, ${now})
+    ON CONFLICT ("username") DO UPDATE SET
+      "failed_count" = CASE
+        WHEN "login_attempts"."locked_until" <= ${now} THEN 1
+        ELSE "login_attempts"."failed_count" + 1
+      END,
+      "locked_until" = CASE
+        WHEN "login_attempts"."locked_until" <= ${now} THEN NULL
+        ELSE "login_attempts"."locked_until"
+      END,
+      "updated_at" = ${now}
+    RETURNING "failed_count", "locked_until"`;
+  if (reservation.locked_until && reservation.locked_until > now) throw tooManyAttempts(reservation.locked_until, now);
+  if (reservation.failed_count > env.loginMaxFailedAttempts) throw await lock(username, now);
+  return reservation.failed_count;
+}
+
+async function releaseAttempt(username: string) {
+  await prisma.loginAttempt.updateMany({
+    where: { username, failedCount: { gt: 0 } },
+    data: { failedCount: { decrement: 1 } },
+  });
 }
 
 async function session(user: SessionUser, refreshToken: string) {
@@ -51,12 +64,18 @@ async function session(user: SessionUser, refreshToken: string) {
 
 export async function login(username: string, password: string, deviceId: string) {
   const now = new Date();
-  await assertNotLocked(username, now);
+  const attempt = await reserveAttempt(username, now);
   const user = await prisma.user.findUnique({ where: { username } });
   const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? dummyHash);
-  if (!user || !passwordMatches) throw await recordFailure(username, now);
-  if (user.status !== "ACTIVE") throw new AppError("ACCOUNT_REVOKED", "This account has been revoked");
-  await prisma.loginAttempt.deleteMany({ where: { username } });
+  if (!user || !passwordMatches) {
+    if (attempt >= env.loginMaxFailedAttempts) throw await lock(username, now);
+    throw new AppError("INVALID_CREDENTIALS", "Wrong username or password");
+  }
+  if (user.status !== "ACTIVE") {
+    await releaseAttempt(username);
+    throw new AppError("ACCOUNT_REVOKED", "This account has been revoked");
+  }
+  await prisma.loginAttempt.deleteMany({ where: { username, lockedUntil: null } });
   const refreshToken = newRefreshToken();
   await prisma.refreshToken.create({
     data: { userId: user.id, deviceId, tokenHash: hashToken(refreshToken), expiresAt: refreshExpiry() },

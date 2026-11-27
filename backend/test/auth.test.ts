@@ -168,6 +168,14 @@ describe("sign-in lockout", () => {
     expect((await attempt("rina", PASSWORD)).status).toBe(429);
   });
 
+  it("refuses a right password that arrives behind a burst of wrong ones", async () => {
+    await createUser("rina", "FIELD_OFFICER");
+    const passwords = [...Array.from({ length: 30 }, (_, index) => `wrong-${index}`), PASSWORD];
+    const results = await Promise.all(passwords.map((password) => attempt("rina", password)));
+    expect(results.at(-1)).toMatchObject({ status: 429, retryAfter: "900" });
+    expect(results.filter((result) => result.status === 401)).toHaveLength(2);
+  });
+
   it("does not count a revoked account signing in with the right password", async () => {
     const user = await createUser("rina", "FIELD_OFFICER");
     await prisma.user.update({ where: { id: user.id }, data: { status: "REVOKED" } });
