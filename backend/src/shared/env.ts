@@ -14,6 +14,12 @@ export const env = {
   get refreshTokenTtlDays(): number {
     return Number(process.env.REFRESH_TOKEN_TTL_DAYS ?? 30);
   },
+  get loginMaxFailedAttempts(): number {
+    return Number(process.env.LOGIN_MAX_FAILED_ATTEMPTS ?? 5);
+  },
+  get loginLockoutSeconds(): number {
+    return Number(process.env.LOGIN_LOCKOUT_SECONDS ?? 900);
+  },
   get uploadDir(): string {
     return process.env.UPLOAD_DIR ?? "uploads";
   },

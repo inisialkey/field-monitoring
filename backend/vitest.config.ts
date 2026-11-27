@@ -19,6 +19,8 @@ export default defineConfig({
       JWT_SECRET: "test-secret-that-is-long-enough-for-hs256",
       ACCESS_TOKEN_TTL_SECONDS: "300",
       REFRESH_TOKEN_TTL_DAYS: "30",
+      LOGIN_MAX_FAILED_ATTEMPTS: "3",
+      LOGIN_LOCKOUT_SECONDS: "900",
       UPLOAD_DIR: path.join(os.tmpdir(), "field-monitoring-test-uploads"),
     },
   },

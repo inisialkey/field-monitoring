@@ -72,6 +72,15 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+model LoginAttempt {
+  username    String    @id @db.VarChar(50)
+  failedCount Int       @map("failed_count")
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("login_attempts")
+}
+
 model Report {
   id                    String       @id @db.Uuid
   ownerId               String       @map("owner_id") @db.Uuid

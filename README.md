@@ -111,8 +111,8 @@ cd android
 ./gradlew testDebugUnitTest
 ```
 
-- **Backend:** idempotent report creation, owner mismatch, finalize with missing photos, single and concurrent second evaluations, the evaluation queue category filter and its paging, refresh token rotation and concurrent refresh, revoked accounts, logout, input validation, and the OpenAPI contract.
-- **Android:** report rules, how server responses change the sync status, the owner check on outgoing requests, single-flight token refresh, and the evaluation queue category filter.
+- **Backend:** idempotent report creation, owner mismatch, finalize with missing photos, single and concurrent second evaluations, the evaluation queue category filter and its paging, refresh token rotation and concurrent refresh, sign-in lockout, revoked accounts, logout, input validation, and the OpenAPI contract.
+- **Android:** report rules, how server responses change the sync status, the owner check on outgoing requests, single-flight token refresh, the evaluation queue category filter, and the sign-in lockout message.
 
 Linters keep the code style consistent: `npm run lint` in `backend` runs ESLint with typescript-eslint, and `./gradlew spotlessCheck lintDebug` in `android` runs ktlint and Android Lint. `./gradlew spotlessApply` fixes Kotlin formatting.
 
@@ -178,6 +178,8 @@ After sending, the worker downloads the user's reports to pick up evaluation res
 The full contract, with request and response schemas and every error code, is in [`backend/openapi.yaml`](backend/openapi.yaml) (OpenAPI 3.1). Import it into Postman or Insomnia, or open it in [Swagger Editor](https://editor.swagger.io/), to try the endpoints. A contract test checks that the file covers every endpoint and matches real responses.
 
 Base path `/api/v1`. Errors have the shape `{ "code": "...", "message": "...", "details": [] }`.
+
+After 5 failed sign-ins in a row, a username is locked for 15 minutes: `/auth/login` answers `429 TOO_MANY_ATTEMPTS` with a `Retry-After` header, even for the right password. Unknown usernames are locked the same way, so the answer does not show whether an account exists. Set `LOGIN_MAX_FAILED_ATTEMPTS` and `LOGIN_LOCKOUT_SECONDS` in `.env` to change the limits.
 
 | Method | Path | Allowed for | Purpose |
 |--------|------|-------------|---------|
