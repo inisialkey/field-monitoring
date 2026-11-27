@@ -17,6 +17,8 @@
     <string name="login_offline">Anda sedang offline. Sambungkan ke internet untuk masuk.</string>
     <string name="login_invalid_credentials">Nama pengguna atau kata sandi salah.</string>
     <string name="login_account_revoked">Akun ini sudah dinonaktifkan.</string>
+    <string name="login_too_many_attempts">Terlalu banyak percobaan masuk. Coba lagi dalam %1$s menit.</string>
+    <string name="login_too_many_attempts_later">Terlalu banyak percobaan masuk. Coba lagi nanti.</string>
     <string name="login_connection_failed">Tidak bisa terhubung ke server. Coba lagi.</string>
     <string name="login_different_account">Masuk dengan akun %1$s, atau keluar dulu untuk memakai akun lain.</string>
 

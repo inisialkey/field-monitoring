@@ -62,13 +62,15 @@ class LoginViewModel @Inject constructor(
             } catch (e: DifferentAccountException) {
                 fail(R.string.login_different_account, e.expectedUsername)
             } catch (e: HttpException) {
-                fail(
-                    when (e.code()) {
-                        401 -> R.string.login_invalid_credentials
-                        403 -> R.string.login_account_revoked
-                        else -> R.string.login_connection_failed
-                    },
-                )
+                val retryAfterMinutes = e.retryAfterMinutes()
+                when {
+                    e.code() == 429 && retryAfterMinutes != null ->
+                        fail(R.string.login_too_many_attempts, retryAfterMinutes.toString())
+                    e.code() == 429 -> fail(R.string.login_too_many_attempts_later)
+                    e.code() == 401 -> fail(R.string.login_invalid_credentials)
+                    e.code() == 403 -> fail(R.string.login_account_revoked)
+                    else -> fail(R.string.login_connection_failed)
+                }
             } catch (e: IOException) {
                 fail(R.string.login_connection_failed)
             } catch (e: SerializationException) {
@@ -81,3 +83,11 @@ class LoginViewModel @Inject constructor(
         _state.update { it.copy(loading = false, error = message, errorArg = arg) }
     }
 }
+
+private fun HttpException.retryAfterMinutes(): Long? = response()
+    ?.headers()
+    ?.get("Retry-After")
+    ?.trim()
+    ?.toLongOrNull()
+    ?.takeIf { it > 0 }
+    ?.let { seconds -> (seconds + 59) / 60 }
