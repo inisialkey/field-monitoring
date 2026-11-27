@@ -80,6 +80,13 @@ class LoginViewModelTest {
     }
 
     @Test
+    fun `a huge Retry-After does not overflow into a negative wait`() = runTest(dispatcher) {
+        val state = signInFailingWith(httpError(429, retryAfter = Long.MAX_VALUE.toString()))
+        assertEquals(R.string.login_too_many_attempts, state.error)
+        assertEquals((Long.MAX_VALUE / 60 + 1).toString(), state.errorArg)
+    }
+
+    @Test
     fun `a lockout without a usable Retry-After asks to try again later`() = runTest(dispatcher) {
         assertEquals(R.string.login_too_many_attempts_later, signInFailingWith(httpError(429)).error)
         assertEquals(R.string.login_too_many_attempts_later, signInFailingWith(httpError(429, retryAfter = "soon")).error)

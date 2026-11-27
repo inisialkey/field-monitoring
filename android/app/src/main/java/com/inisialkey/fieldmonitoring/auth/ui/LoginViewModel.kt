@@ -90,4 +90,4 @@ private fun HttpException.retryAfterMinutes(): Long? = response()
     ?.trim()
     ?.toLongOrNull()
     ?.takeIf { it > 0 }
-    ?.let { seconds -> (seconds + 59) / 60 }
+    ?.let { seconds -> seconds / 60 + if (seconds % 60 == 0L) 0 else 1 }
