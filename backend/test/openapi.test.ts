@@ -93,6 +93,17 @@ describe("OpenAPI contract", () => {
       undefined,
     );
     await expectDocumented("post", "/auth/login", wrongPassword);
+    const ghostLogin = () =>
+      loginRoute(
+        jsonRequest("POST", "/api/v1/auth/login", { username: "ghost", password: "wrong", deviceId: "device-1" }),
+        undefined,
+      );
+    await ghostLogin();
+    await ghostLogin();
+    const locked = await ghostLogin();
+    expect(locked.status).toBe(429);
+    expect(Number(locked.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+    await expectDocumented("post", "/auth/login", locked);
 
     const reportId = randomUUID();
     const photoId = randomUUID();

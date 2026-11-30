@@ -11,7 +11,7 @@ export function handle<C>(handler: Handler<C>): Handler<C> {
       if (error instanceof AppError) {
         return Response.json(
           { code: error.code, message: error.message, details: error.details },
-          { status: error.status },
+          { status: error.status, headers: error.headers },
         );
       }
       console.error(error);

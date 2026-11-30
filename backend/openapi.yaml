@@ -33,7 +33,12 @@ paths:
       tags: [Auth]
       operationId: login
       summary: Sign in
-      description: Returns a new token pair for the given device. Wrong usernames and wrong passwords get the same answer.
+      description: >-
+        Returns a new token pair for the given device. Wrong usernames and wrong passwords get the same answer.
+        After 5 consecutive failures for a username, the username is locked for 15 minutes (configurable with
+        `LOGIN_MAX_FAILED_ATTEMPTS` and `LOGIN_LOCKOUT_SECONDS`). The failure that reaches the limit and every
+        attempt during the lockout, even with the right password, get `429`. Unknown usernames are counted and
+        locked the same way, so the answer never shows whether a username exists. A successful sign-in resets the count.
       security: []
       requestBody:
         required: true
@@ -64,6 +69,18 @@ paths:
                 $ref: "#/components/schemas/Error"
         "422":
           $ref: "#/components/responses/ValidationError"
+        "429":
+          description: Too many failed sign-ins for this username (`TOO_MANY_ATTEMPTS`). Try again after `Retry-After`.
+          headers:
+            Retry-After:
+              description: Seconds until the username unlocks.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /auth/refresh:
     post:
       tags: [Auth]
@@ -487,6 +504,7 @@ components:
             - FILE_TOO_LARGE
             - UNSUPPORTED_MEDIA_TYPE
             - VALIDATION_ERROR
+            - TOO_MANY_ATTEMPTS
             - INTERNAL_ERROR
         message:
           type: string

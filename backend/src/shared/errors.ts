@@ -13,6 +13,7 @@ const statusByCode = {
   FILE_TOO_LARGE: 413,
   UNSUPPORTED_MEDIA_TYPE: 415,
   VALIDATION_ERROR: 422,
+  TOO_MANY_ATTEMPTS: 429,
 } as const;
 
 export type ErrorCode = keyof typeof statusByCode;
@@ -22,11 +23,13 @@ export type ErrorDetail = Record<string, string>;
 export class AppError extends Error {
   readonly code: ErrorCode;
   readonly details: ErrorDetail[];
+  readonly headers: Record<string, string>;
 
-  constructor(code: ErrorCode, message: string, details: ErrorDetail[] = []) {
+  constructor(code: ErrorCode, message: string, details: ErrorDetail[] = [], headers: Record<string, string> = {}) {
     super(message);
     this.code = code;
     this.details = details;
+    this.headers = headers;
   }
 
   get status(): number {
