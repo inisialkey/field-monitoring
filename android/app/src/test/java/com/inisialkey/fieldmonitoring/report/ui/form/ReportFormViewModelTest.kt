@@ -19,6 +19,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import java.time.Instant
+import java.util.TimeZone
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -41,6 +43,7 @@ class ReportFormViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val reports = mockk<ReportRepository>(relaxed = true)
     private val importing = CompletableDeferred<Photo?>()
+    private val deviceZone = TimeZone.getDefault()
 
     private val draft = Report(
         id = "r1",
@@ -63,17 +66,19 @@ class ReportFormViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Jakarta"))
         mockkStatic("androidx.navigation.SavedStateHandleKt")
     }
 
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+        TimeZone.setDefault(deviceZone)
         unmockkAll()
     }
 
-    private fun viewModel(): ReportFormViewModel {
-        coEvery { reports.getReport("r1", any()) } returns draft
+    private fun viewModel(existing: Report = draft): ReportFormViewModel {
+        coEvery { reports.getReport("r1", any()) } returns existing
         coEvery { reports.addPhoto(any(), any()) } coAnswers { importing.await() }
         val handle = SavedStateHandle()
         every { handle.toRoute(ReportForm::class, any()) } returns ReportForm("r1")
@@ -123,5 +128,19 @@ class ReportFormViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { reports.submit(match { it.photos.map(Photo::id) == listOf("p1", "p2") }) }
+    }
+
+    @Test
+    fun `keeps the draft offset when the incident time is edited in another zone`() = runTest(dispatcher) {
+        val vm = viewModel(draft.copy(incidentOffsetMinutes = 480))
+        advanceUntilIdle()
+        val edited = Instant.parse("2026-11-29T02:00:00Z")
+
+        vm.onIncidentTimeChange(edited)
+        advanceUntilIdle()
+
+        assertEquals(edited, vm.state.value.report.incidentAt)
+        assertEquals(480, vm.state.value.report.incidentOffsetMinutes)
+        coVerify { reports.saveDraft(match { it.incidentAt == edited && it.incidentOffsetMinutes == 480 }) }
     }
 }
