@@ -38,8 +38,6 @@ import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -51,18 +49,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldLabelPosition
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,7 +72,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -99,8 +91,6 @@ import com.inisialkey.fieldmonitoring.core.ui.components.FieldError
 import com.inisialkey.fieldmonitoring.core.ui.components.PhotoGrid
 import com.inisialkey.fieldmonitoring.core.ui.components.SectionCard
 import com.inisialkey.fieldmonitoring.core.ui.components.contentWidth
-import com.inisialkey.fieldmonitoring.core.ui.formatDate
-import com.inisialkey.fieldmonitoring.core.ui.formatTime
 import com.inisialkey.fieldmonitoring.core.ui.iconRes
 import com.inisialkey.fieldmonitoring.core.ui.labelRes
 import com.inisialkey.fieldmonitoring.report.domain.Category
@@ -108,9 +98,6 @@ import com.inisialkey.fieldmonitoring.report.domain.FieldError as ReportFieldErr
 import com.inisialkey.fieldmonitoring.report.domain.ReportField
 import com.inisialkey.fieldmonitoring.report.domain.ReportRules
 import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 @Composable
 fun ReportFormScreen(onBack: () -> Unit, viewModel: ReportFormViewModel = hiltViewModel()) {
@@ -499,80 +486,6 @@ private fun FormTextField(
 }
 
 @Composable
-private fun IncidentTimeField(incidentAt: Instant, offsetMinutes: Int, onChange: (Instant) -> Unit) {
-    var showDate by rememberSaveable { mutableStateOf(false) }
-    var showTime by rememberSaveable { mutableStateOf(false) }
-    val local = incidentAt.atZone(ZoneId.systemDefault())
-    val pickDate = stringResource(R.string.pick_date)
-    val pickTime = stringResource(R.string.pick_time)
-    val date = formatDate(incidentAt, offsetMinutes)
-    val time = formatTime(incidentAt, offsetMinutes)
-
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
-            onClick = { showDate = true },
-            modifier = Modifier
-                .weight(1f)
-                .semantics { contentDescription = "$pickDate, $date" },
-        ) {
-            Icon(painterResource(R.drawable.ic_calendar_today), contentDescription = null)
-            Text(date, modifier = Modifier.padding(start = 8.dp))
-        }
-        OutlinedButton(
-            onClick = { showTime = true },
-            modifier = Modifier
-                .weight(1f)
-                .semantics { contentDescription = "$pickTime, $time" },
-        ) {
-            Icon(painterResource(R.drawable.ic_schedule), contentDescription = null)
-            Text(time, modifier = Modifier.padding(start = 8.dp))
-        }
-    }
-
-    if (showDate) {
-        val datePicker = rememberDatePickerState(
-            initialSelectedDateMillis = local.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-            selectableDates = PastDates,
-        )
-        DatePickerDialog(
-            onDismissRequest = { showDate = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePicker.selectedDateMillis?.let { millis ->
-                            onChange(local.with(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()).toInstant())
-                        }
-                        showDate = false
-                    },
-                ) { Text(stringResource(R.string.dialog_ok)) }
-            },
-            dismissButton = { TextButton(onClick = { showDate = false }) { Text(stringResource(R.string.action_cancel)) } },
-        ) {
-            DatePicker(state = datePicker)
-        }
-    }
-
-    if (showTime) {
-        val timePicker = rememberTimePickerState(initialHour = local.hour, initialMinute = local.minute, is24Hour = true)
-        TimePickerDialog(
-            onDismissRequest = { showTime = false },
-            title = { Text(pickTime) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onChange(local.withHour(timePicker.hour).withMinute(timePicker.minute).withSecond(0).withNano(0).toInstant())
-                        showTime = false
-                    },
-                ) { Text(stringResource(R.string.dialog_ok)) }
-            },
-            dismissButton = { TextButton(onClick = { showTime = false }) { Text(stringResource(R.string.action_cancel)) } },
-        ) {
-            TimeInput(state = timePicker)
-        }
-    }
-}
-
-@Composable
 private fun SheetAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(label) },
@@ -600,13 +513,6 @@ private fun errorText(field: ReportField, error: ReportFieldError): String = whe
 }
 
 private val TEXT_FIELDS = setOf(ReportField.TITLE, ReportField.DESCRIPTION, ReportField.LOCATION_NOTE)
-
-private object PastDates : SelectableDates {
-    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
-        utcTimeMillis <= LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-
-    override fun isSelectableYear(year: Int): Boolean = year <= LocalDate.now().year
-}
 
 private fun Context.hasFineLocation(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
