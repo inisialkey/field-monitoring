@@ -25,6 +25,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -69,6 +70,8 @@ import com.inisialkey.fieldmonitoring.core.ui.iconRes
 import com.inisialkey.fieldmonitoring.core.ui.labelRes
 import com.inisialkey.fieldmonitoring.report.domain.Category
 import com.inisialkey.fieldmonitoring.report.domain.FieldError as ReportFieldError
+import com.inisialkey.fieldmonitoring.report.domain.GeoPoint
+import com.inisialkey.fieldmonitoring.report.domain.Photo
 import com.inisialkey.fieldmonitoring.report.domain.ReportField
 import com.inisialkey.fieldmonitoring.report.domain.ReportRules
 import java.time.Instant
@@ -230,99 +233,50 @@ private fun ReportFormContent(
     ) {
         CompletenessCard(filled = filled, total = total)
 
-        SectionCard(
-            number = 1,
-            title = stringResource(R.string.field_photos),
-            trailing = stringResource(R.string.photo_counter, report.photos.size, ReportRules.MAX_PHOTOS),
-            error = state.errors[ReportField.PHOTOS]?.let { errorText(ReportField.PHOTOS, it) },
+        PhotosSection(
+            photos = report.photos,
+            processing = state.processingPhoto,
+            error = state.errors[ReportField.PHOTOS],
+            onAdd = { showPhotoSource = true },
+            onRemove = viewModel::onRemovePhoto,
             modifier = Modifier.bringIntoViewRequester(sections.getValue(ReportField.PHOTOS)),
-        ) {
-            PhotoGrid(
-                photos = report.photos,
-                canAdd = report.photos.size < ReportRules.MAX_PHOTOS,
-                processing = state.processingPhoto,
-                onAdd = { showPhotoSource = true },
-                onRemove = viewModel::onRemovePhoto,
-            )
-        }
+        )
 
-        SectionCard(number = 2, title = stringResource(R.string.field_location)) {
-            LocationField(
-                status = state.location,
-                location = report.location,
-                resolvingPlace = state.resolvingPlace,
-                online = state.online,
-                onRequest = requestLocation,
-                onOpenSettings = openSettings,
-            )
-            FormTextField(
-                state = viewModel.locationNote,
-                label = stringResource(
-                    if (report.location == null) R.string.field_location_note_required else R.string.field_location_note,
-                ),
-                error = state.errors[ReportField.LOCATION_NOTE]?.let { errorText(ReportField.LOCATION_NOTE, it) },
-                supporting = if (report.location == null) stringResource(R.string.location_note_required_supporting) else null,
-                placeholder = stringResource(R.string.location_note_placeholder),
-                maxLength = ReportRules.LOCATION_NOTE_MAX,
-                focusRequester = focus.getValue(ReportField.LOCATION_NOTE),
-            )
-        }
+        LocationSection(
+            status = state.location,
+            location = report.location,
+            resolvingPlace = state.resolvingPlace,
+            online = state.online,
+            note = viewModel.locationNote,
+            noteError = state.errors[ReportField.LOCATION_NOTE],
+            noteFocus = focus.getValue(ReportField.LOCATION_NOTE),
+            onRequest = requestLocation,
+            onOpenSettings = openSettings,
+        )
 
-        SectionCard(
-            number = 3,
-            title = stringResource(R.string.field_category),
-            error = state.errors[ReportField.CATEGORY]?.let { errorText(ReportField.CATEGORY, it) },
+        CategorySection(
+            selected = report.category,
+            error = state.errors[ReportField.CATEGORY],
+            onSelect = viewModel::onCategorySelected,
             modifier = Modifier.bringIntoViewRequester(sections.getValue(ReportField.CATEGORY)),
-        ) {
-            FlowRow(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Category.entries.forEach { category ->
-                    val selected = report.category == category
-                    FilterChip(
-                        selected = selected,
-                        onClick = { viewModel.onCategorySelected(category) },
-                        label = { Text(stringResource(category.labelRes())) },
-                        leadingIcon = {
-                            Icon(
-                                painterResource(if (selected) R.drawable.ic_check else category.iconRes()),
-                                contentDescription = null,
-                                modifier = Modifier.size(FilterChipDefaults.IconSize),
-                            )
-                        },
-                    )
-                }
-            }
-        }
+        )
 
-        SectionCard(number = 4, title = stringResource(R.string.section_details)) {
-            FormTextField(
-                state = viewModel.title,
-                label = stringResource(R.string.field_title),
-                placeholder = stringResource(R.string.title_placeholder),
-                error = state.errors[ReportField.TITLE]?.let { errorText(ReportField.TITLE, it) },
-                maxLength = ReportRules.TITLE_MAX,
-                showCounter = true,
-                focusRequester = focus.getValue(ReportField.TITLE),
-            )
-            FormTextField(
-                state = viewModel.description,
-                label = stringResource(R.string.field_description),
-                placeholder = stringResource(R.string.description_placeholder),
-                error = state.errors[ReportField.DESCRIPTION]?.let { errorText(ReportField.DESCRIPTION, it) },
-                maxLength = ReportRules.DESCRIPTION_MAX,
-                showCounter = true,
-                singleLine = false,
-                focusRequester = focus.getValue(ReportField.DESCRIPTION),
-            )
-        }
+        DetailsSection(
+            title = viewModel.title,
+            description = viewModel.description,
+            titleError = state.errors[ReportField.TITLE],
+            descriptionError = state.errors[ReportField.DESCRIPTION],
+            titleFocus = focus.getValue(ReportField.TITLE),
+            descriptionFocus = focus.getValue(ReportField.DESCRIPTION),
+        )
 
-        SectionCard(
-            number = 5,
-            title = stringResource(R.string.field_incident_time),
-            error = state.errors[ReportField.INCIDENT_TIME]?.let { errorText(ReportField.INCIDENT_TIME, it) },
+        IncidentTimeSection(
+            incidentAt = report.incidentAt,
+            offsetMinutes = report.incidentOffsetMinutes,
+            error = state.errors[ReportField.INCIDENT_TIME],
+            onChange = viewModel::onIncidentTimeChange,
             modifier = Modifier.bringIntoViewRequester(sections.getValue(ReportField.INCIDENT_TIME)),
-        ) {
-            IncidentTimeField(report.incidentAt, report.incidentOffsetMinutes, viewModel::onIncidentTimeChange)
-        }
+        )
     }
 
     if (showPhotoSource) {
@@ -358,6 +312,145 @@ private fun ReportFormContent(
                 focus.getValue(ReportField.LOCATION_NOTE).requestFocus()
             },
         )
+    }
+}
+
+@Composable
+private fun PhotosSection(
+    photos: List<Photo>,
+    processing: Boolean,
+    error: ReportFieldError?,
+    onAdd: () -> Unit,
+    onRemove: (Photo) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SectionCard(
+        number = 1,
+        title = stringResource(R.string.field_photos),
+        trailing = stringResource(R.string.photo_counter, photos.size, ReportRules.MAX_PHOTOS),
+        error = error?.let { errorText(ReportField.PHOTOS, it) },
+        modifier = modifier,
+    ) {
+        PhotoGrid(
+            photos = photos,
+            canAdd = photos.size < ReportRules.MAX_PHOTOS,
+            processing = processing,
+            onAdd = onAdd,
+            onRemove = onRemove,
+        )
+    }
+}
+
+@Composable
+private fun LocationSection(
+    status: LocationStatus,
+    location: GeoPoint?,
+    resolvingPlace: Boolean,
+    online: Boolean,
+    note: TextFieldState,
+    noteError: ReportFieldError?,
+    noteFocus: FocusRequester,
+    onRequest: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    SectionCard(number = 2, title = stringResource(R.string.field_location)) {
+        LocationField(
+            status = status,
+            location = location,
+            resolvingPlace = resolvingPlace,
+            online = online,
+            onRequest = onRequest,
+            onOpenSettings = onOpenSettings,
+        )
+        FormTextField(
+            state = note,
+            label = stringResource(
+                if (location == null) R.string.field_location_note_required else R.string.field_location_note,
+            ),
+            error = noteError?.let { errorText(ReportField.LOCATION_NOTE, it) },
+            supporting = if (location == null) stringResource(R.string.location_note_required_supporting) else null,
+            placeholder = stringResource(R.string.location_note_placeholder),
+            maxLength = ReportRules.LOCATION_NOTE_MAX,
+            focusRequester = noteFocus,
+        )
+    }
+}
+
+@Composable
+private fun CategorySection(selected: Category?, error: ReportFieldError?, onSelect: (Category) -> Unit, modifier: Modifier = Modifier) {
+    SectionCard(
+        number = 3,
+        title = stringResource(R.string.field_category),
+        error = error?.let { errorText(ReportField.CATEGORY, it) },
+        modifier = modifier,
+    ) {
+        FlowRow(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Category.entries.forEach { category ->
+                val isSelected = selected == category
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelect(category) },
+                    label = { Text(stringResource(category.labelRes())) },
+                    leadingIcon = {
+                        Icon(
+                            painterResource(if (isSelected) R.drawable.ic_check else category.iconRes()),
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailsSection(
+    title: TextFieldState,
+    description: TextFieldState,
+    titleError: ReportFieldError?,
+    descriptionError: ReportFieldError?,
+    titleFocus: FocusRequester,
+    descriptionFocus: FocusRequester,
+) {
+    SectionCard(number = 4, title = stringResource(R.string.section_details)) {
+        FormTextField(
+            state = title,
+            label = stringResource(R.string.field_title),
+            placeholder = stringResource(R.string.title_placeholder),
+            error = titleError?.let { errorText(ReportField.TITLE, it) },
+            maxLength = ReportRules.TITLE_MAX,
+            showCounter = true,
+            focusRequester = titleFocus,
+        )
+        FormTextField(
+            state = description,
+            label = stringResource(R.string.field_description),
+            placeholder = stringResource(R.string.description_placeholder),
+            error = descriptionError?.let { errorText(ReportField.DESCRIPTION, it) },
+            maxLength = ReportRules.DESCRIPTION_MAX,
+            showCounter = true,
+            singleLine = false,
+            focusRequester = descriptionFocus,
+        )
+    }
+}
+
+@Composable
+private fun IncidentTimeSection(
+    incidentAt: Instant,
+    offsetMinutes: Int,
+    error: ReportFieldError?,
+    onChange: (Instant) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SectionCard(
+        number = 5,
+        title = stringResource(R.string.field_incident_time),
+        error = error?.let { errorText(ReportField.INCIDENT_TIME, it) },
+        modifier = modifier,
+    ) {
+        IncidentTimeField(incidentAt, offsetMinutes, onChange)
     }
 }
 
