@@ -129,8 +129,7 @@ class ReportFormViewModel @Inject constructor(
 
     fun onCategorySelected(category: Category) = updateReport { copy(category = category) }
 
-    fun onIncidentTimeChange(instant: Instant) =
-        updateReport { copy(incidentAt = instant, incidentOffsetMinutes = deviceOffsetMinutes(instant)) }
+    fun onIncidentTimeChange(instant: Instant) = updateReport { copy(incidentAt = instant) }
 
     fun onLocationPermissionResult(granted: Boolean, approximateOnly: Boolean, permanentlyDenied: Boolean) {
         when {

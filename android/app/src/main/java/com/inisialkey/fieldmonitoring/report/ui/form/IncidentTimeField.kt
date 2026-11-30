@@ -30,14 +30,13 @@ import com.inisialkey.fieldmonitoring.core.ui.formatDate
 import com.inisialkey.fieldmonitoring.core.ui.formatTime
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.ZoneOffset
 
 @Composable
 internal fun IncidentTimeField(incidentAt: Instant, offsetMinutes: Int, onChange: (Instant) -> Unit) {
     var showDate by rememberSaveable { mutableStateOf(false) }
     var showTime by rememberSaveable { mutableStateOf(false) }
-    val local = incidentAt.atZone(ZoneId.systemDefault())
+    val local = incidentAt.atOffset(ZoneOffset.ofTotalSeconds(offsetMinutes * 60))
     val pickDate = stringResource(R.string.pick_date)
     val pickTime = stringResource(R.string.pick_time)
     val date = formatDate(incidentAt, offsetMinutes)
