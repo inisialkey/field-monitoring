@@ -6,7 +6,7 @@ An offline-first Android app with a backend for monitoring and evaluating enviro
 
 - **Android:** Kotlin, Jetpack Compose, Material 3, Hilt, Room, WorkManager, Retrofit, OkHttp, Coil
 - **Backend:** Next.js Route Handlers, TypeScript, Prisma, PostgreSQL, Zod, JWT
-- **Tests:** JUnit and MockK on Android; Vitest against a real PostgreSQL database on the backend
+- **Tests:** JUnit, MockK and Robolectric (Compose UI tests) on Android; Vitest against a real PostgreSQL database on the backend
 
 ## Features
 
@@ -104,7 +104,7 @@ npm ci
 npm test
 ```
 
-The Android unit tests run on the JVM:
+The Android unit tests, Compose UI tests included, run on the JVM through Robolectric, so no device or emulator is needed:
 
 ```bash
 cd android
@@ -112,7 +112,7 @@ cd android
 ```
 
 - **Backend:** idempotent report creation, owner mismatch, finalize with missing photos, single and concurrent second evaluations, the evaluation queue category filter and its paging, refresh token rotation and concurrent refresh, sign-in lockout, revoked accounts, logout, input validation, and the OpenAPI contract.
-- **Android:** report rules, how server responses change the sync status, the owner check on outgoing requests, single-flight token refresh, the evaluation queue category filter, and the sign-in lockout message.
+- **Android:** report rules, how server responses change the sync status, the owner check on outgoing requests, single-flight token refresh, the evaluation queue category filter, the sign-in lockout message, and the report form: no submit while a photo is still processing, the incident time kept in the draft's offset, category chips read as radio buttons, and the jump to the first error only after a submit tap, not after the screen is recreated.
 
 Linters keep the code style consistent: `npm run lint` in `backend` runs ESLint with typescript-eslint, and `./gradlew spotlessCheck lintDebug` in `android` runs ktlint and Android Lint. `./gradlew spotlessApply` fixes Kotlin formatting.
 
