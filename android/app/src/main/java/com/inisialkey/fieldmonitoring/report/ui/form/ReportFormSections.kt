@@ -14,6 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.inisialkey.fieldmonitoring.R
 import com.inisialkey.fieldmonitoring.core.ui.components.PhotoGrid
@@ -104,6 +107,7 @@ internal fun CategorySection(selected: Category?, error: ReportFieldError?, onSe
                     selected = isSelected,
                     onClick = { onSelect(category) },
                     label = { Text(stringResource(category.labelRes())) },
+                    modifier = Modifier.semantics { role = Role.RadioButton },
                     leadingIcon = {
                         Icon(
                             painterResource(if (isSelected) R.drawable.ic_check else category.iconRes()),
