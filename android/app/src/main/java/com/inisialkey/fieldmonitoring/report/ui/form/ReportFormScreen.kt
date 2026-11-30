@@ -10,13 +10,10 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
@@ -35,10 +32,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -332,8 +326,9 @@ private fun ReportFormContent(
     }
 
     if (showPhotoSource) {
-        ModalBottomSheet(onDismissRequest = { showPhotoSource = false }) {
-            SheetAction(R.drawable.ic_photo_camera, stringResource(R.string.take_photo)) {
+        PhotoSourceSheet(
+            onDismiss = { showPhotoSource = false },
+            onTakePhoto = {
                 showPhotoSource = false
                 try {
                     camera.launch(viewModel.cameraTarget())
@@ -341,52 +336,29 @@ private fun ReportFormContent(
                     viewModel.onCameraResult(false)
                     cameraUnavailable = true
                 }
-            }
-            SheetAction(R.drawable.ic_photo_library, stringResource(R.string.pick_photo)) {
+            },
+            onPickPhoto = {
                 showPhotoSource = false
                 gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            }
-        }
+            },
+        )
     }
 
     if (showLocationRationale) {
-        ModalBottomSheet(onDismissRequest = { showLocationRationale = false }) {
-            Column(
-                modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(stringResource(R.string.rationale_location_title), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.rationale_location_message), style = MaterialTheme.typography.bodyLarge)
-                Button(
-                    onClick = {
-                        showLocationRationale = false
-                        locationPermission.launch(
-                            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.rationale_continue)) }
-                OutlinedButton(
-                    onClick = {
-                        showLocationRationale = false
-                        focus.getValue(ReportField.LOCATION_NOTE).requestFocus()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.rationale_manual)) }
-            }
-        }
+        LocationRationaleSheet(
+            onDismiss = { showLocationRationale = false },
+            onContinue = {
+                showLocationRationale = false
+                locationPermission.launch(
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                )
+            },
+            onManual = {
+                showLocationRationale = false
+                focus.getValue(ReportField.LOCATION_NOTE).requestFocus()
+            },
+        )
     }
-}
-
-@Composable
-private fun SheetAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(label) },
-        leadingContent = { Icon(painterResource(icon), contentDescription = null) },
-        modifier = Modifier.clickable(onClick = onClick),
-    )
 }
 
 @Composable
