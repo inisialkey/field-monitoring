@@ -39,6 +39,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -186,6 +187,7 @@ private fun ReportFormContent(
     var showPhotoSource by rememberSaveable { mutableStateOf(false) }
     var showLocationRationale by rememberSaveable { mutableStateOf(false) }
     var cameraUnavailable by remember { mutableStateOf(false) }
+    var handledSubmitAttempt by rememberSaveable { mutableIntStateOf(state.submitAttempt) }
     val sections = remember { ReportField.entries.associateWith { BringIntoViewRequester() } }
     val focus = remember { ReportField.entries.associateWith { FocusRequester() } }
 
@@ -212,6 +214,8 @@ private fun ReportFormContent(
         if (!state.isExistingDraft && report.location == null && context.hasFineLocation()) viewModel.captureLocation()
     }
     LaunchedEffect(state.submitAttempt) {
+        if (state.submitAttempt == handledSubmitAttempt) return@LaunchedEffect
+        handledSubmitAttempt = state.submitAttempt
         val first = state.errors.keys.firstOrNull() ?: return@LaunchedEffect
         if (first in TEXT_FIELDS) focus.getValue(first).requestFocus() else sections.getValue(first).bringIntoView()
     }
