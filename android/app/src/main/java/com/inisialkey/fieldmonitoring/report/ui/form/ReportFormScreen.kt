@@ -78,49 +78,15 @@ fun ReportFormScreen(onBack: () -> Unit, viewModel: ReportFormViewModel = hiltVi
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(if (state.isExistingDraft) R.string.form_title_draft else R.string.form_title_new))
-                        if (state.saved) {
-                            Text(
-                                stringResource(R.string.form_autosaved),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = { BackButton(onBack) },
-                actions = {
-                    if (state.saved) {
-                        IconButton(onClick = viewModel::onDeleteClick, enabled = !state.processingPhoto) {
-                            Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete_draft))
-                        }
-                    }
-                },
+            ReportFormTopBar(
+                isExistingDraft = state.isExistingDraft,
+                saved = state.saved,
+                deleteEnabled = !state.processingPhoto,
+                onBack = onBack,
+                onDelete = viewModel::onDeleteClick,
             )
         },
-        bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 8.dp) {
-                Button(
-                    onClick = viewModel::onSubmitClick,
-                    enabled = !state.loading,
-                    modifier = Modifier
-                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                        .contentWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .height(56.dp),
-                ) {
-                    Icon(painterResource(R.drawable.ic_send), contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text(
-                        stringResource(R.string.submit_report),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.padding(start = 10.dp),
-                    )
-                }
-            }
-        },
+        bottomBar = { SubmitBar(enabled = !state.loading, onClick = viewModel::onSubmitClick) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         if (!state.loading) {
@@ -150,6 +116,60 @@ fun ReportFormScreen(onBack: () -> Unit, viewModel: ReportFormViewModel = hiltVi
             confirmButton = { TextButton(onClick = viewModel::onSubmitConfirmed) { Text(stringResource(R.string.dialog_send)) } },
             dismissButton = { TextButton(onClick = viewModel::onSubmitDismissed) { Text(stringResource(R.string.dialog_review)) } },
         )
+    }
+}
+
+@Composable
+private fun ReportFormTopBar(
+    isExistingDraft: Boolean,
+    saved: Boolean,
+    deleteEnabled: Boolean,
+    onBack: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    TopAppBar(
+        title = {
+            Column {
+                Text(stringResource(if (isExistingDraft) R.string.form_title_draft else R.string.form_title_new))
+                if (saved) {
+                    Text(
+                        stringResource(R.string.form_autosaved),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        navigationIcon = { BackButton(onBack) },
+        actions = {
+            if (saved) {
+                IconButton(onClick = onDelete, enabled = deleteEnabled) {
+                    Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.delete_draft))
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun SubmitBar(enabled: Boolean, onClick: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 8.dp) {
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .contentWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .height(56.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_send), contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(
+                stringResource(R.string.submit_report),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(start = 10.dp),
+            )
+        }
     }
 }
 
