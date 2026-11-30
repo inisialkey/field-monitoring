@@ -198,6 +198,7 @@ class ReportFormViewModel @Inject constructor(
     }
 
     fun onSubmitClick() {
+        if (_state.value.processingPhoto) return
         val errors = _state.value.currentReport().validate(Instant.now())
         _state.update {
             it.copy(
@@ -214,6 +215,7 @@ class ReportFormViewModel @Inject constructor(
 
     fun onSubmitConfirmed() {
         _state.update { it.copy(confirmingSubmit = false) }
+        if (_state.value.processingPhoto) return
         saveJob?.cancel()
         val report = _state.value.currentReport()
         viewModelScope.launch {
