@@ -86,7 +86,7 @@ fun ReportFormScreen(onBack: () -> Unit, viewModel: ReportFormViewModel = hiltVi
                 onDelete = viewModel::onDeleteClick,
             )
         },
-        bottomBar = { SubmitBar(enabled = !state.loading, onClick = viewModel::onSubmitClick) },
+        bottomBar = { SubmitBar(enabled = !state.loading && !state.processingPhoto, onClick = viewModel::onSubmitClick) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         if (!state.loading) {
